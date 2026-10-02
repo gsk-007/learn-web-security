@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { hash, randomBytes } from "node:crypto"
 
 type PasswordResetToken = {
   id: number;
@@ -13,16 +14,17 @@ type CreatedPasswordResetToken = PasswordResetToken & {
 };
 
 function hashPasswordResetToken(token: string): string {
-  return token;
+  const hashedToken = hash('sha256', token, 'hex')
+  return hashedToken;
 }
 
 export function createPasswordResetToken(
   db: DatabaseSync,
   userId: number,
 ): CreatedPasswordResetToken {
-  const token = `${userId}-${Date.now()}`;
+  const token = Buffer.from(randomBytes(32)).toString('hex');
   const tokenHash = hashPasswordResetToken(token);
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
   db.prepare(`
       INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
