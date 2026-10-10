@@ -25,6 +25,7 @@ import {
   rpName,
   storePasskeyCredential,
   updatePasskeyCounter,
+  verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from "../auth/passkeys.ts";
 import { findUserById } from "../auth/users.ts";
@@ -125,6 +126,14 @@ export function createPasskeyRouter(deps: Dependencies): Router {
           newCounter: passkeyVerificationInput.credential.counter,
         },
       };
+      verification = await verifyAuthenticationResponse({
+        response: passkeyVerificationInput.response,
+        expectedChallenge: stored.challenge,
+        expectedOrigin: 'http://localhost:3000',
+        expectedRPID: "localhost",
+        requireUserVerification: true,
+        credential: passkeyVerificationInput.credential
+      })
     } catch (error) {
       logEvent("passkey_login_failed", { credentialId, error: String(error) });
       res
