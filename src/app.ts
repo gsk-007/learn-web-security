@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import express, { type RequestHandler } from "express";
+import cors from "cors"
 import { validateRequestOrigin } from "./csrf.ts";
 import type { Dependencies } from "./dependencies.ts";
 import { errorHandler, sendErrorPage } from "./errors.ts";
@@ -20,40 +21,52 @@ import { createProductsRouter } from "./routes/products.ts";
 import { createStorefrontRouter } from "./routes/storefront.ts";
 import { createSupportRouter } from "./routes/support.ts";
 import { migrateSensitiveDataAtRest } from "./storage/migrations.ts";
-
-const apiCors: RequestHandler = (req, res, next) => {
-  const origin = req.header("Origin");
-
-  if (origin) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Credentials", "true");
-  }
-
-  res.setHeader("Vary", "Origin");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-  );
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-
-  if (req.method === "OPTIONS") {
-    res.sendStatus(204);
-    return;
-  }
-
-  next();
-};
+import helmet from "helmet";
 
 export function createApp(deps: Dependencies): express.Express {
   migrateSensitiveDataAtRest(deps.db, deps.keyring);
   const app = express();
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     const cspNonce = randomBytes(16).toString("base64");
     res.locals.cspNonce = cspNonce;
     res.set('X-Content-Type-Options', 'nosniff')
+    // res.set("Content-Security-Policy", `default-src 'self'; script-src 'self' 'nonce-${cspNonce}'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'`)
+    // res.set('X-Frame-Options', 'SAMEORIGIN')
+    // res.set('Referrer-Policy', 'strict-origin-when-cross-origin')
     next();
   });
+
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "script-src": ["'self'", (_req, res) => `'nonce-${res.locals.cspNonce}'`],
+        "style-src": ["'self'"],
+        "frame-src": ["'self'"],
+        upgradeInsecureRequests: null,
+      }
+    },
+    referrerPolicy: {
+      policy: "strict-origin-when-cross-origin"
+    },
+
+    xFrameOptions: {
+      action: "sameorigin"
+    },
+
+    strictTransportSecurity: false,
+  }))
+
+  app.use((req, res, next) => {
+    if (
+        req.path === "/shipping-widget.css" ||
+        req.path === "/shipping-widget.js"
+      ) {
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    }
+
+    next()
+  })
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, app: "bearly-secure" });
@@ -68,7 +81,12 @@ export function createApp(deps: Dependencies): express.Express {
   app.use(express.json());
   app.use(createPawPalRouter(deps));
   app.use(validateRequestOrigin(deps.appOrigin));
-  app.use("/api", apiCors);
+  app.use("/api/products",cors({
+    origin: "*",
+    methods: ['GET'],
+     allowedHeaders: [],
+    credentials: false
+  }));
   app.use(createApiRouter(deps));
 
   app.use(createArchiveRouter(deps));
