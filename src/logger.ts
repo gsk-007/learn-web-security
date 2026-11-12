@@ -13,7 +13,19 @@ export function logEvent(eventName: string, fields: LogFields = {}): void {
     `${JSON.stringify({
       timestamp: new Date().toISOString(),
       event: eventName,
-      ...fields,
+      ...redact(fields),
     })}\n`,
   );
+}
+
+function redact(fields: LogFields = {}):LogFields {
+  const keys = ["sessionId", "resetToken", "resetLink", "secret", "adminNotes", "storagePath"]
+
+  for (const key of keys) {
+    if (key in fields) {
+      fields[key] = "[REDACTED]"
+    }
+  }
+
+  return fields
 }
