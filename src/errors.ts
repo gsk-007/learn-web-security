@@ -8,8 +8,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
 
   logEvent("unhandled_error", {
     method: req.method,
-    path:
-      typeof req.route?.path === "string" ? req.route.path : "unmatched route",
+    path: req.path,
     message: details.message,
     stack: details.stack,
   });
@@ -30,6 +29,8 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     );
     return;
   }
+
+  sendErrorPage(res, 500, "Something went wrong", "The request failed. Try again or return to the store.")
 
   res
     .status(500)
