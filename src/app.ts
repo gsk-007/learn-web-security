@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import express, { type RequestHandler } from "express";
+import express from "express";
 import cors from "cors"
 import { validateRequestOrigin } from "./csrf.ts";
 import type { Dependencies } from "./dependencies.ts";
@@ -27,7 +27,7 @@ export function createApp(deps: Dependencies): express.Express {
   migrateSensitiveDataAtRest(deps.db, deps.keyring);
   const app = express();
 
-  app.use((req, res, next) => {
+  app.use((_req, res, next) => {
     const cspNonce = randomBytes(16).toString("base64");
     res.locals.cspNonce = cspNonce;
     res.set('X-Content-Type-Options', 'nosniff')
@@ -40,6 +40,7 @@ export function createApp(deps: Dependencies): express.Express {
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
+        // @ts-ignore
         "script-src": ["'self'", (_req, res) => `'nonce-${res.locals.cspNonce}'`],
         "style-src": ["'self'"],
         "frame-src": ["'self'"],

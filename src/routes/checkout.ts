@@ -1,4 +1,4 @@
-import type { Dependencies } from "../dependencies.ts";
+import { type Dependencies } from "../dependencies.ts";
 import { Router, type Response } from "express";
 import { requireAuth } from "../auth/accessControl.ts";
 import {
@@ -205,7 +205,7 @@ export function createCheckoutRouter(deps: Dependencies): Router {
       return;
     }
 
-    const pawPalReference = createPawPalReference(order.id, order.total_cents);
+    const pawPalReference = createPawPalReference(order.id, order.total_cents, deps.pawPalApiKey);
 
     logEvent("checkout_started", {
       userId: current.user.id,

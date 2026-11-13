@@ -13,7 +13,7 @@ export function logEvent(eventName: string, fields: LogFields = {}): void {
     `${JSON.stringify({
       timestamp: new Date().toISOString(),
       event: eventName,
-      ...redact(fielders),
+      ...redact(fields),
     })}\n`,
   );
 }
