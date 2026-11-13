@@ -60,7 +60,7 @@ export function initDependencies(
     maxRequestBodyBytes: 32 * 1024,
     maxUploadBytes: 1024 * 1024,
     maxPublicProductResults: 50,
-    downloadSigningKey: randomBytes(32),
+    downloadSigningKey: Buffer.from(fetchRequiredEnv(env, "DOWNLOAD_SIGNING_KEY"), "hex"),
     keyring: loadOptionalKeyring(env),
     pawPalApiKey: fetchRequiredEnv(env, "PAWPAL_API_KEY")
   };
