@@ -1,0 +1,12 @@
+.env*
+.git/
+node_modules/
+coverage/
+dist/
+tmp/
+**/*.log
+data/*.sqlite*
+data/render-jobs/
+data/uploads/*
+data/bulk-tax-documents/*
+!data/uploads/mystery-shack-tax-exemption.pdf
