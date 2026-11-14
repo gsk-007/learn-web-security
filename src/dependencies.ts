@@ -16,6 +16,7 @@ export type Dependencies = {
   keyring: Keyring | undefined;
   db: DatabaseSync;
   pawPalApiKey: string;
+  trustedProxyHops: number;
 };
 
 function parseNonNegativeInteger(value: string, name: string): number {
@@ -62,7 +63,8 @@ export function initDependencies(
     maxPublicProductResults: 50,
     downloadSigningKey: Buffer.from(fetchRequiredEnv(env, "DOWNLOAD_SIGNING_KEY"), "hex"),
     keyring: loadOptionalKeyring(env),
-    pawPalApiKey: fetchRequiredEnv(env, "PAWPAL_API_KEY")
+    pawPalApiKey: fetchRequiredEnv(env, "PAWPAL_API_KEY"),
+    trustedProxyHops: parseNonNegativeInteger(env.TRUST_PROXY_HOPS || "0", "TRUST_PROXY_HOPS")
   };
 
   return { ...values, db: openDatabase(values.databasePath) };
