@@ -22,6 +22,7 @@ import { createStorefrontRouter } from "./routes/storefront.ts";
 import { createSupportRouter } from "./routes/support.ts";
 import { migrateSensitiveDataAtRest } from "./storage/migrations.ts";
 import helmet from "helmet";
+import { createRateLimiter } from "./security/rateLimit.ts";
 
 export function createApp(deps: Dependencies): express.Express {
   migrateSensitiveDataAtRest(deps.db, deps.keyring);
@@ -79,6 +80,11 @@ export function createApp(deps: Dependencies): express.Express {
     "/vendor/simplewebauthn",
     express.static("node_modules/@simplewebauthn/browser/dist/bundle"),
   );
+
+  app.use(createRateLimiter({
+    max: 100,
+    windowSeconds: 60
+  }))
 
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
