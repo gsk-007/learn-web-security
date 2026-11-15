@@ -18,14 +18,28 @@ export function logEvent(eventName: string, fields: LogFields = {}): void {
   );
 }
 
-function redact(fields: LogFields = {}):LogFields {
-  const keys = ["sessionId", "resetToken", "resetLink", "secret", "adminNotes", "storagePath"]
+function redact(fields: LogFields = {}): LogFields {
+  const keys = [
+    "sessionId",
+    "resetToken",
+    "resetLink",
+    "secret",
+    "adminNotes",
+    "storagePath",
+    "email",
+    "shippingName",
+    "shippingAddress",
+    "shippingCity",
+    "shippingRegion",
+    "shippingPostalCode",
+    "originalName"
+  ];
 
   for (const key of keys) {
     if (key in fields) {
-      fields[key] = "[REDACTED]"
+      fields[key] = "[REDACTED]";
     }
   }
 
-  return fields
+  return fields;
 }

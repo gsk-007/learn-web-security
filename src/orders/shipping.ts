@@ -1,4 +1,4 @@
-import type { Keyring } from "../storage/keyring.ts";
+import { decryptStringWithKeyring, deserializeEncryptedPayload, encryptStringWithKeyring, serializeEncryptedPayload, type Keyring } from "../storage/keyring.ts";
 
 export type ShippingDetails = {
   name: string;
@@ -10,18 +10,18 @@ export type ShippingDetails = {
 
 export function encryptShippingDetails(
   details: ShippingDetails,
-  _keyring: Keyring | undefined,
+  keyring: Keyring | undefined,
 ): string {
-  return JSON.stringify(details);
+  return encryptStringWithKeyring(JSON.stringify(details), keyring);
 }
 
 export function decryptShippingDetails(
   serialized: string,
-  _keyring: Keyring | undefined,
+  keyring: Keyring | undefined,
 ): ShippingDetails {
   let details: unknown;
   try {
-    details = JSON.parse(serialized);
+    details = JSON.parse(decryptStringWithKeyring(serialized, keyring));
   } catch {
     throw new Error("Invalid shipping details");
   }
