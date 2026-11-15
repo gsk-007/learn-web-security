@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import { validateRequestOrigin } from "./csrf.ts";
@@ -43,6 +43,13 @@ export function createApp(deps: Dependencies): express.Express {
   });
 
   app.set("trust proxy", deps.trustedProxyHops);
+
+  app.use((_req, res, next) => {
+    const requestId = randomUUID();
+    res.locals.requestId = requestId;
+    res.setHeader("X-Request-ID", requestId);
+    next();
+  });
 
   app.use((_req, res, next) => {
     const cspNonce = randomBytes(16).toString("base64");

@@ -58,7 +58,7 @@ import {
 } from "../views/auth.ts";
 import { logEvent } from "../logger.ts";
 import { protectSignupFromBots } from "../security/botRisk.ts";
-import { createRateLimiter } from "../security/rateLimit.ts";
+import { clientIpKey, createRateLimiter } from "../security/rateLimit.ts";
 import { sendErrorPage } from "../errors.ts";
 
 type AuthenticationLogFields = {
@@ -122,12 +122,18 @@ const passwordResetAccountRateLimiter = createRateLimiter({
 });
 
 function logAuthenticationEvent(
-  _req: Request,
-  _res: Response,
+  req: Request,
+  res: Response,
   eventName: "login_attempt" | "password_reset_request",
   fields: AuthenticationLogFields,
 ): void {
-  logEvent(eventName, fields);
+  logEvent(eventName, {
+    ...fields,
+    requestId: res.locals.requestId ?? null,
+    sourceIp: clientIpKey(req),
+    userId: fields.userId ?? null,
+    outcome: fields.success ? "success" : "failure",
+  });
 }
 
 export function createAuthRouter(deps: Dependencies): Router {
