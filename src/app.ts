@@ -28,6 +28,15 @@ export function createApp(deps: Dependencies): express.Express {
   migrateSensitiveDataAtRest(deps.db, deps.keyring);
   const app = express();
 
+  const globalRateLimiter = createRateLimiter({
+    windowSeconds: 60,
+    max: 100,
+  });
+  const productApiRateLimiter = createRateLimiter({
+    windowSeconds: 60,
+    max: 30,
+  });
+
   app.set("trust proxy", deps.trustedProxyHops);
 
   app.use((_req, res, next) => {
@@ -86,12 +95,7 @@ export function createApp(deps: Dependencies): express.Express {
     express.static("node_modules/@simplewebauthn/browser/dist/bundle"),
   );
 
-  app.use(
-    createRateLimiter({
-      max: 100,
-      windowSeconds: 60,
-    }),
-  );
+  app.use(globalRateLimiter);
 
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
@@ -99,10 +103,7 @@ export function createApp(deps: Dependencies): express.Express {
   app.use(validateRequestOrigin(deps.appOrigin));
   app.use(
     "/api/products",
-    createRateLimiter({
-      max: 30,
-      windowSeconds: 60,
-    }),
+    productApiRateLimiter,
     cors({
       origin: "*",
       methods: ["GET"],
