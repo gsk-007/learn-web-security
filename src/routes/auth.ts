@@ -57,6 +57,7 @@ import {
   renderTotpLoginPage as renderTotpLoginView,
 } from "../views/auth.ts";
 import { logEvent } from "../logger.ts";
+import { createAuthAlertThreshold } from "../observability/authAlerts.ts";
 import { protectSignupFromBots } from "../security/botRisk.ts";
 import { clientIpKey, createRateLimiter } from "../security/rateLimit.ts";
 import { sendErrorPage } from "../errors.ts";
@@ -121,24 +122,45 @@ const passwordResetAccountRateLimiter = createRateLimiter({
   },
 });
 
-function logAuthenticationEvent(
-  req: Request,
-  res: Response,
-  eventName: "login_attempt" | "password_reset_request",
-  fields: AuthenticationLogFields,
-): void {
-  logEvent(eventName, {
-    ...fields,
-    requestId: res.locals.requestId ?? null,
-    sourceIp: clientIpKey(req),
-    userId: fields.userId ?? null,
-    outcome: fields.success ? "success" : "failure",
-  });
-}
-
 export function createAuthRouter(deps: Dependencies): Router {
   const { db, appOrigin } = deps;
   const router = Router();
+
+  const recordFailedLogin = createAuthAlertThreshold({
+    signal: "failed_logins",
+    threshold: 3,
+    windowSeconds: 5 * 60,
+  });
+
+  const recordPasswordResetRequest = createAuthAlertThreshold({
+    signal: "password_reset_requests",
+    threshold: 3,
+    windowSeconds: 10 * 60,
+  });
+
+  function logAuthenticationEvent(
+    req: Request,
+    res: Response,
+    eventName: "login_attempt" | "password_reset_request",
+    fields: AuthenticationLogFields,
+  ): void {
+    const requestId = String(res.locals.requestId ?? "");
+    const userId = fields.userId ?? null;
+
+    logEvent(eventName, {
+      ...fields,
+      requestId: res.locals.requestId ?? null,
+      sourceIp: clientIpKey(req),
+      userId,
+      outcome: fields.success ? "success" : "failure",
+    });
+
+    if (eventName === "login_attempt" && !fields.success) {
+      recordFailedLogin(req, requestId, userId);
+    } else if (eventName === "password_reset_request") {
+      recordPasswordResetRequest(req, requestId, userId);
+    }
+  }
 
   const MIN_PASSWORD_LENGTH = 8;
   const VERIFICATION_RESTART_MESSAGE =
