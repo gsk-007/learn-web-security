@@ -22,12 +22,17 @@ import { createStorefrontRouter } from "./routes/storefront.ts";
 import { createSupportRouter } from "./routes/support.ts";
 import { migrateSensitiveDataAtRest } from "./storage/migrations.ts";
 import helmet from "helmet";
+import { createLoadShedder } from "./security/loadShedding.ts";
 import { createRateLimiter } from "./security/rateLimit.ts";
 
 export function createApp(deps: Dependencies): express.Express {
   migrateSensitiveDataAtRest(deps.db, deps.keyring);
   const app = express();
 
+  const loadShedder = createLoadShedder({
+    maxConcurrent: 50,
+    retryAfterSeconds: 1,
+  });
   const globalRateLimiter = createRateLimiter({
     windowSeconds: 60,
     max: 100,
@@ -89,6 +94,7 @@ export function createApp(deps: Dependencies): express.Express {
   app.get("/health", (_req, res) => {
     res.json({ ok: true, app: "bearly-secure" });
   });
+  app.use(loadShedder);
   app.use(express.static("public"));
   app.use(
     "/vendor/simplewebauthn",
