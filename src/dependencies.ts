@@ -1,8 +1,7 @@
-import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "./db/index.ts";
-import { loadOptionalKeyring, type Keyring } from "./storage/keyring.ts";
+import { loadKeyring, type Keyring } from "./storage/keyring.ts";
 
 export type Dependencies = {
   appOrigin: string;
@@ -62,7 +61,7 @@ export function initDependencies(
     maxUploadBytes: 1024 * 1024,
     maxPublicProductResults: 50,
     downloadSigningKey: Buffer.from(fetchRequiredEnv(env, "DOWNLOAD_SIGNING_KEY"), "hex"),
-    keyring: loadOptionalKeyring(env),
+    keyring: loadKeyring(env),
     pawPalApiKey: fetchRequiredEnv(env, "PAWPAL_API_KEY"),
     trustedProxyHops: parseNonNegativeInteger(env.TRUST_PROXY_HOPS || "0", "TRUST_PROXY_HOPS")
   };

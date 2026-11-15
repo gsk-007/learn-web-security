@@ -1,3 +1,5 @@
+import { decrypt, encrypt } from "./encryption.ts";
+
 const ACTIVE_VERSION_ENV = "DATA_ENCRYPTION_ACTIVE_VERSION";
 const KEY_ENV_PREFIX = "DATA_ENCRYPTION_KEY_";
 const KEY_HEX_PATTERN = /^[0-9a-f]{64}$/i;
@@ -78,16 +80,21 @@ export function requireKeyring(keyring: Keyring | undefined): Keyring {
 
 export function encryptStringWithKeyring(
   value: string,
-  _keyring: Keyring | undefined,
+  keyring: Keyring | undefined,
 ): string {
-  return value;
+  return serializeEncryptedPayload(
+    encryptWithKeyring(Buffer.from(value, "utf-8"), keyring),
+  ).toString("utf8");
 }
 
 export function decryptStringWithKeyring(
   value: string,
-  _keyring: Keyring | undefined,
+  keyring: Keyring | undefined,
 ): string {
-  return value;
+  return decryptWithKeyring(
+    deserializeEncryptedPayload(Buffer.from(value, "utf-8")),
+    keyring,
+  ).toString("utf8");
 }
 
 export function serializeEncryptedPayload(
@@ -158,4 +165,52 @@ function decodeBase64(value: string): Buffer {
   }
 
   return decoded;
+}
+
+export function encryptWithKeyring(
+  plaintext: Buffer,
+  keyring: Keyring | undefined,
+) {
+  keyring = requireKeyring(keyring);
+
+  const activeVersion = keyring.activeVersion;
+
+  if (!activeVersion) {
+    throw new Error(`Key version not found`);
+  }
+
+  const key = keyring.keys.get(activeVersion);
+
+  if (!key) {
+    throw new Error(
+      `No encryption key configured for active version: ${activeVersion}`,
+    );
+  }
+
+  const data = encrypt(plaintext, key);
+
+  return { ...data, keyVersion: activeVersion };
+}
+
+export function decryptWithKeyring(
+  payload: VersionedEncryptedPayload,
+  keyring: Keyring | undefined,
+) {
+  keyring = requireKeyring(keyring);
+
+  const activeVersion = payload.keyVersion;
+
+  if (!activeVersion) {
+    throw new Error(`Key version not found`);
+  }
+
+  const key = keyring.keys.get(activeVersion);
+
+  if (!key) {
+    throw new Error(
+      `No encryption key configured for active version: ${activeVersion}`,
+    );
+  }
+
+  return decrypt(payload, key);
 }
