@@ -4,6 +4,22 @@ import { getCurrentSession } from "../auth/sessions.ts";
 import { listCartItems } from "../cart.ts";
 import { listProducts, searchProducts } from "../products.ts";
 import { renderSearchPage, renderStorefrontPage } from "../views/storefront.ts";
+import { createRateLimiter } from "../security/rateLimit.ts";
+import { sendErrorPage } from "../errors.ts";
+
+const searchThrottle = createRateLimiter({
+  max: 5,
+  windowSeconds: 1,
+  key: (_req) => "searchthrottle",
+  onLimit: (_req, res, state) => {
+    sendErrorPage(
+      res,
+      429,
+      "Too Many Request",
+      `Try again after ${state.retryAfterSeconds} seconds`,
+    );
+  },
+})
 
 export function createStorefrontRouter(deps: Dependencies): Router {
   const { db } = deps;
@@ -21,7 +37,7 @@ export function createStorefrontRouter(deps: Dependencies): Router {
       .send(renderStorefrontPage(current, products, cartQuantities));
   });
 
-  router.get("/search", (req, res) => {
+  router.get("/search", searchThrottle, (req, res) => {
     const current = getCurrentSession(db, req.header("cookie"));
     const cartQuantities = current
       ? getCartQuantities(current.user.id)
