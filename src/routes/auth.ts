@@ -494,7 +494,7 @@ export function createAuthRouter(deps: Dependencies): Router {
       return;
     }
 
-    const passwordHash = hashPassword(password);
+    const passwordHash = await hashPassword(password);
     const passwordResetSucceeded = resetPasswordWithToken(db, token, passwordHash);
 
     if (!passwordResetSucceeded) {
